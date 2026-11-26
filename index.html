@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - APK Store</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --success: #01875f;
+            --danger: #d93025;
+            --warning: #f9ab00;
+            --bg: #f0f2f5;
+            --surface: #ffffff;
+            --text: #202124;
+            --border: #dadce0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); }
+
+        /* Top Navigation Bar */
+        .top-bar {
+            background: #1e293b;
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .top-bar h2 { font-size: 20px; display: flex; align-items: center; gap: 10px; }
+        .top-nav-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+        .nav-btn {
+            background: #334155; color: white; border: none; padding: 10px 16px;
+            border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px;
+            display: flex; align-items: center; gap: 6px; transition: 0.2s;
+        }
+        .nav-btn:hover, .nav-btn.active { background: var(--primary); }
+
+        .container { max-width: 1050px; margin: 20px auto; padding: 0 15px; }
+        .hidden { display: none !important; }
+
+        /* Stats Overview */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px; margin-bottom: 20px;
+        }
+        .stat-card {
+            background: var(--surface); padding: 20px; border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-left: 4px solid var(--primary);
+        }
+        .stat-card h3 { font-size: 24px; margin-top: 5px; }
+        .stat-card span { color: #5f6368; font-size: 14px; }
+
+        /* Panels */
+        .panel-card {
+            background: var(--surface); padding: 20px; border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px;
+        }
+        .panel-card h3 { margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; }
+        .form-control {
+            width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px;
+        }
+
+        .btn {
+            padding: 10px 18px; border: none; border-radius: 6px; color: white;
+            font-weight: bold; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-warning { background: var(--warning); color: #000; }
+
+        /* App Review List */
+        .app-item {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin-bottom: 12px; gap: 15px;
+        }
+        .app-info { display: flex; align-items: center; gap: 15px; flex: 1; min-width: 250px; }
+        .app-info img { width: 65px; height: 65px; border-radius: 14px; object-fit: cover; }
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .badge-pending { background: #fef7e0; color: #b06000; }
+        .badge-approved { background: #e6f4ea; color: #137333; }
+        .badge-rejected { background: #fce8e6; color: #c5221f; }
+
+        .action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <div class="top-bar">
+        <h2><i class="fas fa-user-shield"></i> APK Store Admin Panel</h2>
+        <div class="top-nav-buttons">
+            <button class="nav-btn active" onclick="showSection('pendingSec', this)">
+                <i class="fas fa-clock"></i> পেন্ডিং রিকোয়েস্ট
+            </button>
+            <button class="nav-btn" onclick="showSection('allAppsSec', this)">
+                <i class="fas fa-list"></i> সব অ্যাপস
+            </button>
+            <button class="nav-btn" onclick="showSection('adminUploadSec', this)">
+                <i class="fas fa-upload"></i> এপিকে আপলোড (Admin)
+            </button>
+            <button class="nav-btn" onclick="showSection('noticeSec', this)">
+                <i class="fas fa-bullhorn"></i> নোটিশ বক্স
+            </button>
+            <button class="nav-btn" onclick="showSection('storageSec', this)">
+                <i class="fas fa-hdd"></i> স্টোরেজ বাড়ান
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>মোট পেন্ডিং অ্যাপ</span>
+                <h3 id="statPending">0</h3>
+            </div>
+            <div class="stat-card" style="border-left-color: var(--success);">
+                <span>পাবলিশড (Approved)</span>
+                <h3 id="statApproved">0</h3>
+            </div>
+            <div class="stat-card" style="border-left-color: var(--warning);">
+                <span>ব্যবহৃত স্টোরেজ / লিমিট</span>
+                <h3 id="statStorage">0 GB / 200 GB</h3>
+            </div>
+        </div>
+
+        <!-- 1. PENDING REQUESTS SECTION -->
+        <div id="pendingSec" class="panel-card">
+            <h3><i class="fas fa-hourglass-half"></i> পেন্ডিং অ্যাপ্লিকেশনসমূহ (ভাইরাস চেক ও অ্যাপ্রুভাল)</h3>
+            <p style="font-size: 13px; color: #5f6368; margin-bottom: 15px;">
+                ইউজাররা যে অ্যাপ সাবমিট করেছে তা এখান থেকে ডাউনলোড করে ভাইরাস চেক করুন, এরপর Accept বা Reject করুন।
+            </p>
+            <div id="pendingList"></div>
+        </div>
+
+        <!-- 2. ALL APPS SECTION -->
+        <div id="allAppsSec" class="panel-card hidden">
+            <h3><i class="fas fa-mobile-alt"></i> সকল অ্যাপ্লিকেশন ম্যানেজমেন্ট</h3>
+            <div id="allAppsList"></div>
+        </div>
+
+        <!-- 3. ADMIN DIRECT APK UPLOAD SECTION -->
+        <div id="adminUploadSec" class="panel-card hidden">
+            <h3><i class="fas fa-cloud-upload-alt"></i> অ্যাডমিন থেকে সরাসরি APK আপলোড করুন</h3>
+            <div class="form-group">
+                <label>অ্যাপের নাম</label>
+                <input type="text" id="admAppName" class="form-control" placeholder="অ্যাপের নাম লিখুন">
+            </div>
+            <div class="form-group">
+                <label>অ্যাপ লোগো (ছবি সিলেক্ট করুন)</label>
+                <input type="file" id="admAppLogo" accept="image/*" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>APK ফাইল সিলেক্ট করুন</label>
+                <input type="file" id="admAppFile" accept=".apk" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>ডেসক্রিপশন</label>
+                <textarea id="admAppDesc" class="form-control" rows="4" placeholder="অ্যাপের বিবরণ লিখুন..."></textarea>
+            </div>
+            <button class="btn btn-success" id="admUploadBtn">
+                <i class="fas fa-check-circle"></i> সরাসরি পাবলিশ করুন
+            </button>
+        </div>
+
+        <!-- 4. NOTICE BOX SECTION -->
+        <div id="noticeSec" class="panel-card hidden">
+            <h3><i class="fas fa-bullhorn"></i> ইউজার নোটিশ বোর্ড সেটিংস</h3>
+            <p style="font-size: 13px; color: #5f6368; margin-bottom: 10px;">
+                এখানে যা লিখবেন তা ইউজারদের APK Upload পেজের উপরে নোটিশ হিসেবে দেখা যাবে।
+            </p>
+            <div class="form-group">
+                <textarea id="noticeInput" class="form-control" rows="4" placeholder="ইউজারদের জন্য জরুরি নোটিশ লিখুন..."></textarea>
+            </div>
+            <button class="btn btn-primary" id="saveNoticeBtn">নোটিশ আপডেট করুন</button>
+            <button class="btn btn-danger" id="clearNoticeBtn">নোটিশ মুছে ফেলুন</button>
+        </div>
+
+        <!-- 5. STORAGE UPGRADE SECTION -->
+        <div id="storageSec" class="panel-card hidden">
+            <h3><i class="fas fa-server"></i> সার্ভার স্টোরেজ লিমিট পরিবর্তন করুন</h3>
+            <p style="font-size: 13px; color: #5f6368; margin-bottom: 15px;">
+                ড্রপডাউন থেকে স্টোরেজ সিলেক্ট করে আপডেট করলে ইউজার অ্যাপ্লিকেশনের ব্যাকগ্রাউন্ডেও স্টোরেজ লিমিট বেড়ে যাবে।
+            </p>
+            <div class="form-group" style="max-width: 350px;">
+                <label>স্টোরেজ লিমিট নির্বাচন করুন (GB)</label>
+                <select id="storageDropdown" class="form-control">
+                    <option value="200">200 GB (Default)</option>
+                    <option value="500">500 GB</option>
+                    <option value="1000">1000 GB (1 TB)</option>
+                </select>
+            </div>
+            <button class="btn btn-success" id="saveStorageBtn">
+                <i class="fas fa-save"></i> স্টোরেজ সেভ করুন
+            </button>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getDatabase, ref, set, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAzR0epPtTEURZ7uUXA_N0GP6T9sgT2OkE",
+            authDomain: "apk-80786.firebaseapp.com",
+            databaseURL: "https://apk-80786-default-rtdb.firebaseio.com",
+            projectId: "apk-80786",
+            storageBucket: "apk-80786.firebasestorage.app",
+            messagingSenderId: "191631838344",
+            appId: "1:191631838344:web:fed3421c9acc6d89eca33d",
+            measurementId: "G-B2TSXQRWW0"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let localFileDB;
+        function initFileDB() {
+            return new Promise((resolve) => {
+                const req = indexedDB.open("APKFastCacheDB", 1);
+                req.onupgradeneeded = (e) => {
+                    localFileDB = e.target.result;
+                    if (!localFileDB.objectStoreNames.contains("apkFiles")) {
+                        localFileDB.createObjectStore("apkFiles", { keyPath: "id" });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    localFileDB = e.target.result;
+                    resolve(localFileDB);
+                };
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        function saveApkBlobFast(id, blob) {
+            return new Promise((resolve) => {
+                if (!localFileDB) return resolve();
+                const tx = localFileDB.transaction("apkFiles", "readwrite");
+                tx.objectStore("apkFiles").put({ id, blob });
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+            });
+        }
+
+        function getApkBlobFast(id) {
+            return new Promise((resolve) => {
+                if (!localFileDB) return resolve(null);
+                const tx = localFileDB.transaction("apkFiles", "readonly");
+                const req = tx.objectStore("apkFiles").get(id);
+                req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        await initFileDB();
+
+        let allAppsData = {};
+        let currentLimitGB = 200;
+
+        onValue(ref(db, "settings/storageLimitGB"), (snap) => {
+            if (snap.exists()) {
+                currentLimitGB = parseFloat(snap.val()) || 200;
+                document.getElementById("storageDropdown").value = currentLimitGB.toString();
+            }
+            refreshDashboard();
+        });
+
+        onValue(ref(db, "settings/notice"), (snap) => {
+            document.getElementById("noticeInput").value = snap.exists() ? snap.val() : "";
+        });
+
+        onValue(ref(db, "apps"), (snap) => {
+            allAppsData = snap.val() || {};
+            refreshDashboard();
+        });
+
+        window.showSection = function(secId, btn) {
+            document.querySelectorAll(".panel-card").forEach(el => el.classList.add("hidden"));
+            document.getElementById(secId).classList.remove("hidden");
+            
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+        };
+
+        function refreshDashboard() {
+            const apps = Object.values(allAppsData);
+            const pendingApps = apps.filter(a => a && a.status === "pending");
+            const approvedApps = apps.filter(a => a && a.status === "approved");
+
+            let totalBytes = 0;
+            apps.forEach(a => { if (a && a.status !== 'rejected') totalBytes += (a.sizeBytes || 0); });
+            const usedGB = (totalBytes / (1024 * 1024 * 1024)).toFixed(2);
+
+            document.getElementById("statPending").textContent = pendingApps.length;
+            document.getElementById("statApproved").textContent = approvedApps.length;
+            document.getElementById("statStorage").textContent = `${usedGB} GB / ${currentLimitGB} GB`;
+
+            renderAppLists(pendingApps, apps);
+        }
+
+        function renderAppLists(pendingApps, allApps) {
+            const pendingContainer = document.getElementById("pendingList");
+            const allContainer = document.getElementById("allAppsList");
+
+            pendingContainer.innerHTML = pendingApps.length === 0 ? "<p>কোনো পেন্ডিং অ্যাপ নেই।</p>" : "";
+            allContainer.innerHTML = allApps.length === 0 ? "<p>কোনো অ্যাপ পাওয়া যায়নি।</p>" : "";
+
+            pendingApps.forEach(app => {
+                pendingContainer.appendChild(createAppRow(app, true));
+            });
+
+            allApps.forEach(app => {
+                allContainer.appendChild(createAppRow(app, false));
+            });
+        }
+
+        function createAppRow(app, isPendingView) {
+            const sizeMB = ((app.sizeBytes || 0) / (1024 * 1024)).toFixed(2);
+            const div = document.createElement("div");
+            div.className = "app-item";
+
+            let statusBadge = `<span class="badge badge-pending">Pending</span>`;
+            if (app.status === "approved") statusBadge = `<span class="badge badge-approved">Approved</span>`;
+            if (app.status === "rejected") statusBadge = `<span class="badge badge-rejected">Rejected</span>`;
+
+            div.innerHTML = `
+                <div class="app-info">
+                    <img src="${app.logo}" alt="${app.name}">
+                    <div>
+                        <h4>${app.name} ${statusBadge}</h4>
+                        <p style="font-size:13px; color:#5f6368;">পাবলিশার: ${app.publisher} | সাইজ: ${sizeMB} MB</p>
+                        <p style="font-size:12px; color:#5f6368; margin-top:4px;">${(app.description || "").substring(0, 80)}...</p>
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-warning" onclick="downloadForScan('${app.id}')">
+                        <i class="fas fa-shield-virus"></i> APK ডাউনলোড (চেক)
+                    </button>
+                    ${app.status !== 'approved' ? `
+                        <button class="btn btn-success" onclick="changeStatus('${app.id}', 'approved')">
+                            <i class="fas fa-check"></i> Accept
+                        </button>
+                    ` : ''}
+                    ${app.status !== 'rejected' ? `
+                        <button class="btn btn-danger" onclick="changeStatus('${app.id}', 'rejected')">
+                            <i class="fas fa-times"></i> Reject
+                        </button>
+                    ` : ''}
+                    ${!isPendingView ? `
+                        <button class="btn btn-danger" style="background:#555;" onclick="deleteApp('${app.id}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+            return div;
+        }
+
+        window.downloadForScan = async function(appId) {
+            const app = allAppsData[appId];
+            if (!app) return;
+
+            const blob = await getApkBlobFast(appId);
+            if (blob) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `[ADMIN_CHECK]_${app.fileName || app.name + '.apk'}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } else if (app.apkUrl) {
+                const a = document.createElement("a");
+                a.href = app.apkUrl;
+                a.download = `[ADMIN_CHECK]_${app.fileName || app.name + '.apk'}`;
+                a.target = "_blank";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } else {
+                alert("এই APK ফাইলটি যে ডিভাইস থেকে আপলোড হয়েছে, কেবল সেই ডিভাইসেই লোকাল ক্যাশে আছে।");
+            }
+        };
+
+        window.changeStatus = async function(appId, newStatus) {
+            await update(ref(db, `apps/${appId}`), { status: newStatus }).catch(() => {});
+            alert(`অ্যাপ্লিকেশনটি সফলভাবে ${newStatus.toUpperCase()} করা হয়েছে!`);
+        };
+
+        window.deleteApp = async function(appId) {
+            if (!confirm("আপনি কি নিশ্চিতভাবে এই অ্যাপটি ডিলিট করতে চান?")) return;
+            await remove(ref(db, `apps/${appId}`)).catch(() => {});
+        };
+
+        // Admin Direct Upload
+        document.getElementById("admUploadBtn").addEventListener("click", () => {
+            const name = document.getElementById("admAppName").value.trim();
+            const logoFile = document.getElementById("admAppLogo").files[0];
+            const apkFile = document.getElementById("admAppFile").files[0];
+            const desc = document.getElementById("admAppDesc").value.trim();
+
+            if (!name || !logoFile || !apkFile) {
+                alert("অনুগ্রহ করে নাম, লোগো এবং APK ফাইল সিলেক্ট করুন!");
+                return;
+            }
+
+            const btn = document.getElementById("admUploadBtn");
+            btn.disabled = true;
+            btn.textContent = "পাবলিশ হচ্ছে...";
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const logoBase64 = e.target.result;
+                const newAppRef = push(ref(db, "apps"));
+                const appId = newAppRef.key || ("app_" + Date.now());
+
+                await saveApkBlobFast(appId, apkFile);
+
+                const appPayload = {
+                    id: appId,
+                    name: name,
+                    logo: logoBase64,
+                    description: desc,
+                    fileName: apkFile.name,
+                    sizeBytes: apkFile.size,
+                    publisher: "Official Admin",
+                    status: "approved",
+                    downloads: 0,
+                    createdAt: new Date().toLocaleDateString("bn-BD")
+                };
+
+                allAppsData[appId] = appPayload;
+                set(newAppRef, appPayload).catch(() => {});
+
+                alert("অ্যাডমিন থেকে অ্যাপটি সরাসরি পাবলিশ হয়েছে!");
+                document.getElementById("admAppName").value = "";
+                document.getElementById("admAppLogo").value = "";
+                document.getElementById("admAppFile").value = "";
+                document.getElementById("admAppDesc").value = "";
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> সরাসরি পাবলিশ করুন';
+                refreshDashboard();
+            };
+            reader.readAsDataURL(logoFile);
+        });
+
+        // Notice Settings
+        document.getElementById("saveNoticeBtn").addEventListener("click", async () => {
+            const text = document.getElementById("noticeInput").value.trim();
+            await set(ref(db, "settings/notice"), text).catch(() => {});
+            alert("নোটিশ ফায়ারবেসে সেভ হয়েছে এবং ইউজারদের কাছে লাইভ হয়েছে!");
+        });
+
+        document.getElementById("clearNoticeBtn").addEventListener("click", async () => {
+            await set(ref(db, "settings/notice"), "").catch(() => {});
+            alert("নোটিশ মুছে ফেলা হয়েছে!");
+        });
+
+        // Storage Settings
+        document.getElementById("saveStorageBtn").addEventListener("click", async () => {
+            const selectedGB = parseFloat(document.getElementById("storageDropdown").value);
+            await set(ref(db, "settings/storageLimitGB"), selectedGB).catch(() => {});
+            alert(`স্টোরেজ লিমিট সফলভাবে ${selectedGB} GB করা হয়েছে!`);
+        });
+    </script>
+</body>
+</html>
